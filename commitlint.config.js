@@ -19,6 +19,7 @@ export default {
         "react",
         "discord",
         "twitch",
+        "draw",
         "audio",
         "livekit",
         "sim",

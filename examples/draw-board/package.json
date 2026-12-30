@@ -1,0 +1,29 @@
+{
+  "name": "@gamecore/example-draw-board",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Exemple de @gamecore/draw : une planche à dessin et sa vue en direct, avec le serveur dans la page.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@gamecore/client": "workspace:*",
+    "@gamecore/core": "workspace:*",
+    "@gamecore/draw": "workspace:*",
+    "@gamecore/server": "workspace:*",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.1",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.2",
+    "vite": "^8.3.3"
+  }
+}

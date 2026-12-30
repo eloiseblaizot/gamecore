@@ -57,6 +57,7 @@ BREAKING CHANGE: description d'un changement incompatible (le cas échéant)
 | `react`    | `packages/react` : hooks et composants                            |
 | `discord`  | Intégration Discord (connexion, Activity)                         |
 | `twitch`   | `packages/twitch` : connexion, lecture et envoi dans les chats    |
+| `draw`     | `packages/draw` : dessin partagé                                  |
 | `audio`    | `packages/audio` : son synthétisé                                 |
 | `livekit`  | `packages/livekit` : vidéo et audio                               |
 | `sim`      | `packages/sim` : moteur de simulation continue                    |

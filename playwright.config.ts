@@ -4,12 +4,15 @@ import { defineConfig, devices } from "@playwright/test";
  * Tests de bout en bout : le jeu d'exemple est construit puis servi exactement comme en
  * production (un seul serveur Node : application + WebSockets), et piloté par de vrais
  * navigateurs — un écran d'hôte sur « PC » et des joueurs sur « téléphones » émulés.
- * L'exemple de simulation (`examples/sim-playground`) est construit et servi à part.
+ * Les exemples de simulation (`examples/sim-playground`) et de dessin (`examples/draw-board`) sont
+ * construits et servis à part.
  */
 const PORT = 4173;
 const FAKE_DISCORD_PORT = 4174;
 /** Exemple @gamecore/sim (application statique servie par `vite preview`). */
 const SIM_PLAYGROUND_PORT = 4175;
+/** Exemple @gamecore/draw (application statique servie par `vite preview`). */
+const DRAW_BOARD_PORT = 4176;
 const CI = Boolean(process.env.CI);
 
 export default defineConfig({
@@ -77,6 +80,14 @@ export default defineConfig({
       reuseExistingServer: !CI,
       timeout: 120_000,
       env: { PORT: String(SIM_PLAYGROUND_PORT) },
+    },
+    {
+      command:
+        "pnpm --filter @gamecore/example-draw-board build && pnpm --filter @gamecore/example-draw-board preview",
+      url: `http://localhost:${DRAW_BOARD_PORT}`,
+      reuseExistingServer: !CI,
+      timeout: 120_000,
+      env: { PORT: String(DRAW_BOARD_PORT) },
     },
   ],
 });

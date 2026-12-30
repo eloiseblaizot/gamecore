@@ -65,17 +65,18 @@ une `Room` (mode multijoueur) est prévu dans la [feuille de route](feuille-de-r
 
 ## Les paquets
 
-| Paquet              | Rôle                                                                                                                    | Dépend de                          |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| `@gamecore/core`    | `defineGame`, moteur pur (`applyAction`…), hasard déterministe, codes et jetons, protocole (zod), nettoyage des saisies | `zod`                              |
-| `@gamecore/server`  | `GameServer` (sécurité, routage), `Room` (salon), modules, adaptateur Socket.io, outils de test                         | `core`                             |
-| `@gamecore/client`  | `GameClient` (état, requêtes, reprise de session), transports Socket.io et local                                        | `core`                             |
-| `@gamecore/react`   | `GameProvider`, hooks, `JoinQrCode`, `ControllerButton`, `Joystick`, `useWakeLock`                                      | `client`, `core`, `uqr`            |
-| `@gamecore/audio`   | Son synthétisé (Web Audio) : instruments, bruitages, ambiances, réglages, liaisons React                                | (`react` facultatif)               |
-| `@gamecore/livekit` | Vidéo et audio en direct : jetons délivrés par le salon, fournisseur React, tuiles, détection de parole                 | `core`, `server`, `react`, LiveKit |
-| `@gamecore/discord` | Connexion OAuth2 PKCE, vérification d'identité, Discord Activity, Rich Presence                                         | `core`, `server`, SDK Discord      |
-| `@gamecore/twitch`  | Connexion OAuth2, lecture de plusieurs chats (conduit EventSub), envoi de messages, faux Twitch                         | `core`, `server`, `zod`            |
-| `@gamecore/sim`     | Simulation continue : `defineSimulation`, hôte en mémoire, cadenceur, Worker, sauvegarde GCSIM, rejeu, outils de test   | `core`, `zod`                      |
+| Paquet              | Rôle                                                                                                                    | Dépend de                                    |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `@gamecore/core`    | `defineGame`, moteur pur (`applyAction`…), hasard déterministe, codes et jetons, protocole (zod), nettoyage des saisies | `zod`                                        |
+| `@gamecore/server`  | `GameServer` (sécurité, routage), `Room` (salon), modules, adaptateur Socket.io, outils de test                         | `core`                                       |
+| `@gamecore/client`  | `GameClient` (état, requêtes, reprise de session), transports Socket.io et local                                        | `core`                                       |
+| `@gamecore/react`   | `GameProvider`, hooks, `JoinQrCode`, `ControllerButton`, `Joystick`, `useWakeLock`                                      | `client`, `core`, `uqr`                      |
+| `@gamecore/audio`   | Son synthétisé (Web Audio) : instruments, bruitages, ambiances, réglages, liaisons React                                | (`react` facultatif)                         |
+| `@gamecore/livekit` | Vidéo et audio en direct : jetons délivrés par le salon, fournisseur React, tuiles, détection de parole                 | `core`, `server`, `react`, LiveKit           |
+| `@gamecore/discord` | Connexion OAuth2 PKCE, vérification d'identité, Discord Activity, Rich Presence                                         | `core`, `server`, SDK Discord                |
+| `@gamecore/twitch`  | Connexion OAuth2, lecture de plusieurs chats (conduit EventSub), envoi de messages, faux Twitch                         | `core`, `server`, `zod`                      |
+| `@gamecore/draw`    | Dessin partagé : journal d'opérations, planche tactile, rendu canvas, relais en direct, React                           | `core`, `server`, `zod` (`react` facultatif) |
+| `@gamecore/sim`     | Simulation continue : `defineSimulation`, hôte en mémoire, cadenceur, Worker, sauvegarde GCSIM, rejeu, outils de test   | `core`, `zod`                                |
 
 Tous sont isomorphes sauf mention contraire : `core`, `server` (hors `socket-io`), `client` et `sim` tournent dans un
 navigateur, sous Node et sous Cloudflare Workers (`sim` aussi dans un Web Worker, sans aucune API du DOM). Ils n'utilisent que des API standard (Web Crypto, `TextEncoder`,

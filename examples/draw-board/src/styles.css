@@ -1,0 +1,56 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font:
+    16px/1.4 system-ui,
+    sans-serif;
+  background: #e9eaee;
+  color: #1b1b22;
+}
+main {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 16px;
+  height: 100dvh;
+  padding: 16px;
+}
+.board {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 12px;
+  min-height: 0;
+}
+.pad {
+  background: #d3d5dc;
+  border-radius: 8px;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.bar button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid #9aa0ad;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+}
+.bar button[aria-pressed="true"] {
+  outline: 3px solid #2f6bff;
+}
+aside {
+  overflow: auto;
+}
+@media (max-width: 800px) {
+  main {
+    grid-template: 1fr auto / 1fr;
+  }
+  aside {
+    max-width: 200px;
+  }
+}

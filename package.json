@@ -12,6 +12,7 @@
     "build": "pnpm -r --filter \"./packages/**\" build",
     "dev:buzzer": "pnpm --filter @gamecore/example-buzzer dev",
     "dev:sim-playground": "pnpm --filter @gamecore/example-sim-playground dev",
+    "dev:draw-board": "pnpm --filter @gamecore/example-draw-board dev",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

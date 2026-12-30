@@ -57,6 +57,9 @@ image par image ; en CI, elle est attachée à l'exécution.
   d'un tick, une sauvegarde téléchargée puis rechargée ramène au tick sauvegardé, un fichier quelconque est refusé, le
   rejeu affiche deux hashs égaux, le mode sans Worker fonctionne (`e2e/sim-playground.spec.ts`).
 
+- Dessin dans un vrai navigateur : pixels, pression du stylet, gestes à plusieurs doigts, rejet de la paume, vue en direct
+  identique, reprise après rechargement (`e2e/draw-board.spec.ts`).
+
 ### Sécurité vérifiée de bout en bout
 
 - Les trames WebSocket reçues par un joueur ne contiennent ni la bonne réponse, ni la réponse d'un autre joueur avant

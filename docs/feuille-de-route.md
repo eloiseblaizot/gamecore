@@ -71,6 +71,8 @@ Chaque itération se termine par des commits au format Conventional Commits, pou
   partie (`onGameUpdate`, `onRoomClose`), identité vérifiée d'un membre (`identity`) ; `GameServer.listRooms`.
 - `@gamecore/twitch` : connexion OAuth2 côté serveur, tickets d'entrée, lecture de plusieurs chats par un conduit
   EventSub, envoi de messages limité en débit, faux Twitch. Voir [twitch.md](twitch.md).
+- `@gamecore/draw` : journal d'opérations, planche (souris, tablette, stylet, doigt), vue en direct, reprise après
+  coupure, composants React, exemple `examples/draw-board`. Voir [dessin.md](dessin.md).
 
 ## 🔜 Prochaines itérations
 

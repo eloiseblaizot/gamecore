@@ -10,6 +10,7 @@
 | [Vidéo (LiveKit)](livekit.md)           | Webcams et micros : jetons, droits, mise en place, tests             |
 | [Discord](discord.md)                   | Connexion Discord, Discord Activity, mise en place, sécurité         |
 | [Twitch](twitch.md)                     | Connexion Twitch, lire et écrire dans plusieurs chats, faux Twitch   |
+| [Dessin](dessin.md)                     | Planche à dessin, journal, direct, gestes tactiles                   |
 | [Sécurité](securite.md)                 | Modèle de menace, garde-fous, vérifications, limites connues         |
 | [Tests](tests.md)                       | Unitaires, intégration, bout en bout, couverture                     |
 | [Déploiement](deploiement.md)           | Hébergement, proxy, variables, sous-domaine                          |
