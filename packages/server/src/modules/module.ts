@@ -12,6 +12,7 @@ import type {
   ClientMessage,
   ClientMessageType,
   GameError,
+  IdentityProvider,
   MemberInfo,
   RoomStatus,
   ServerMessage,
@@ -31,6 +32,13 @@ export interface Recipient {
 export interface Sender extends Recipient {
   /** Le membre (pseudo, rôle…), `null` pour un écran. */
   readonly member: MemberInfo | null;
+}
+
+/** Identité d'un membre chez son fournisseur (compte Discord, Twitch…). */
+export interface MemberIdentity {
+  readonly provider: IdentityProvider;
+  /** Identifiant chez le fournisseur, `null` pour un invité ou un bot. */
+  readonly externalId: string | null;
 }
 
 /** Issue de `ModuleContext.dispatch` : l'action a été appliquée, ou pourquoi elle ne l'a pas été. */
@@ -54,6 +62,12 @@ export interface ModuleContext {
   readonly logger: Logger;
   now(): number;
   members(): MemberInfo[];
+  /**
+   * Identité vérifiée d'un membre, pour le relier à une ressource externe (sa chaîne…) ;
+   * `null` si ce membre n'est pas dans le salon. ⚠️ Réservé au serveur : l'identifiant
+   * externe n'est jamais publié aux autres membres, ne pas le leur envoyer.
+   */
+  identity(memberId: string): MemberIdentity | null;
   /** Joueurs de la partie en cours (vide hors partie). */
   playerIds(): readonly string[];
   /**

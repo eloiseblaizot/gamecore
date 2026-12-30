@@ -1003,6 +1003,10 @@ export class Room {
       logger: this.options.logger,
       now: () => this.options.clock.now(),
       members: () => [...this.members.values()].map((m) => this.memberInfo(m)),
+      identity: (memberId) => {
+        const m = this.members.get(memberId);
+        return m ? { provider: m.provider, externalId: m.externalId } : null;
+      },
       playerIds: () => this.running?.playerIds ?? [],
       gameState: () => this.running?.state ?? null,
       dispatch: (action) => this.dispatchSystem(module.name, action),

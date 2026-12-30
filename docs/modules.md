@@ -165,6 +165,12 @@ export function votesModule(): ServerModule {
 Un module ne modifie jamais lui-même l'état du jeu : il lit (`ctx.gameState()`, `ctx.members()`…) et envoie des
 messages. Les règles restent dans le jeu.
 
+### Relier un membre à son compte : `identity`
+
+`ctx.identity(memberId)` renvoie `{ provider, externalId }` (compte Discord, Twitch…), ou `null` si le membre n'est pas
+dans le salon. `externalId` vaut `null` pour un invité ou un bot. Cet identifiant reste **côté serveur** : le salon ne le
+publie jamais (`RoomInfo` ne contient que `provider`), et un module ne doit pas l'envoyer aux clients.
+
 ### Suivre la partie : `onGameUpdate` et `onRoomClose`
 
 | Hook                | Quand                                                                                |
