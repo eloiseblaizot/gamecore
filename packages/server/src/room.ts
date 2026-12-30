@@ -220,6 +220,17 @@ export class Room {
     return this.disposed;
   }
 
+  /** Un nouveau venu peut-il entrer maintenant comme joueur (hors partie, déverrouillé, place libre) ? */
+  get isJoinable(): boolean {
+    return (
+      !this.disposed &&
+      !this.locked &&
+      this.status_ !== "playing" &&
+      this.playerCount() < this.game.maxPlayers &&
+      this.members.size < this.options.limits.maxMembers
+    );
+  }
+
   /** Aucune connexion attachée. */
   get isIdle(): boolean {
     return this.attachments.size === 0;

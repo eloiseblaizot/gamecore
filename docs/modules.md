@@ -36,6 +36,19 @@ caractères ambigus (`ABCDEFGHJKLMNPQRSTUVWXYZ23456789` : ni 0/O, ni 1/I). Opér
 Un joueur qui arrive alors que la partie a commencé, ou que toutes les places sont prises, devient spectateur
 (`allowSpectators: false` pour l'interdire).
 
+### Lister les salons
+
+Côté serveur, `gameServer.listRooms(filtre)` renvoie les salons ouverts, par exemple pour une page « parties
+publiques » ou un bouton « partie rapide ». `room.isJoinable` indique qu'un nouveau joueur peut entrer maintenant.
+
+```ts
+const open = gameServer.listRooms(
+  (r) => r.isJoinable && (r.info().settings as MySettings).visibility === "public",
+);
+```
+
+⚠️ Le code d'un salon suffit pour y entrer : filtrer les parties privées **avant** de publier quoi que ce soit.
+
 ## Écran de l'hôte
 
 Un écran est une connexion **sans siège** : il n'apparaît pas dans la liste des membres et ne reçoit que la vue

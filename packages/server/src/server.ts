@@ -260,6 +260,18 @@ export class GameServer {
     return this.rooms.get(normalizeRoomCode(code));
   }
 
+  /**
+   * Les salons ouverts qui satisfont `filter` (tous par défaut), du plus ancien au plus récent.
+   * Sert à publier une liste de parties ou à trouver un salon pour une « partie rapide » :
+   *
+   *   server.listRooms((r) => r.isJoinable && (r.info().settings as MySettings).public)
+   *
+   * ⚠️ Le code d'un salon suffit pour y entrer : ne jamais publier celui d'une partie privée.
+   */
+  listRooms(filter: (room: Room) => boolean = () => true): Room[] {
+    return [...this.rooms.values()].filter(filter);
+  }
+
   /** Ferme un salon immédiatement (tout le monde reçoit `bye`). */
   closeRoom(code: string): void {
     const room = this.getRoom(code);
