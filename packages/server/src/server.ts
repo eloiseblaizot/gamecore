@@ -84,6 +84,12 @@ export interface GameServerOptions {
   allowSpectators?: boolean;
   /** Un écran sans jeton d'administration peut-il se brancher ? (Oui par défaut : vue publique.) */
   allowAnonymousScreens?: boolean;
+  /**
+   * Appareils simultanés par membre (1 par défaut : le dernier arrivé remplace le précédent). Avec
+   * 2, un joueur peut diffuser depuis son PC et jouer sur sa tablette. Il faut une identité
+   * vérifiée (`authenticate`) : c'est elle qui relie les deux appareils au même membre.
+   */
+  maxDevicesPerMember?: number;
   /** Bots max par salon (8 par défaut ; le jeu doit déclarer une stratégie `bots`). */
   maxBotsPerRoom?: number;
   /** Infractions tolérées par minute avant de fermer la connexion (10 par défaut). */
@@ -240,6 +246,7 @@ export class GameServer {
       logger: this.logger,
       lobbyGraceMs: this.options.lobbyGraceMs ?? 120_000,
       allowSpectators: this.options.allowSpectators ?? true,
+      maxDevicesPerMember: this.options.maxDevicesPerMember,
       allowAnonymousScreens: this.options.allowAnonymousScreens ?? true,
       onIdleChange: (r, idle) => this.onIdleChange(r, idle),
       onRelease: (id) => {
@@ -304,7 +311,9 @@ export class GameServer {
       case "join":
         return this.join(client, message);
       case "resume":
-        return this.enter(client, message.code, (room) => room.resume(client.conn, message.token));
+        return this.enter(client, message.code, (room) =>
+          room.resume(client.conn, message.token, message.device),
+        );
       case "watch":
         return this.enter(client, message.code, (room) => room.watch(client.conn, message.adminToken));
       default:
@@ -326,7 +335,9 @@ export class GameServer {
     this.createdRooms.record(key);
     const { room, adminToken } = await this.createRoom({ settings: message.settings });
     if (identity) {
-      return this.bind(client, room, () => room.join(client.conn, identity, { host: true }));
+      return this.bind(client, room, () =>
+        room.join(client.conn, identity, { host: true, device: message.device }),
+      );
     }
     const welcome = await this.bind(client, room, () => room.watch(client.conn, adminToken));
     return { ...welcome, token: adminToken };
@@ -339,7 +350,7 @@ export class GameServer {
     return this.enter(
       client,
       message.code,
-      (room) => room.join(client.conn, identity, { spectator: message.spectator }),
+      (room) => room.join(client.conn, identity, { spectator: message.spectator, device: message.device }),
       create,
     );
   }

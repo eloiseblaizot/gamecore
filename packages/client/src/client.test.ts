@@ -309,3 +309,33 @@ describe("mode démo (createDemoRoom)", () => {
     demo.close();
   });
 });
+
+describe("plusieurs appareils", () => {
+  it("après une coupure, le PC reprend sa place sans déranger la tablette", async () => {
+    const server = new GameServer({
+      game: rps,
+      logger: silentLogger,
+      maxDevicesPerMember: 2,
+      authenticate: (c) => Promise.resolve({ provider: "twitch", externalId: c, name: c }),
+    });
+    const network = flaky(server);
+    const pc = new GameClient<Rps>({
+      transport: network.transport,
+      storage: memoryStore(),
+      device: "stream",
+    });
+    const { code } = await pc.create("player", { credential: "lea" });
+    const tablet = new GameClient<Rps>({ transport: localTransport(server), storage: memoryStore() });
+    await tablet.join(code, { name: "x" }, { credential: "lea", device: "planche" });
+    await settle();
+    expect(pc.getState().you).toMatchObject({ device: "stream", devices: ["stream", "planche"] });
+
+    network.drop();
+    await settle();
+    expect(tablet.getState().you?.devices).toEqual(["planche"]);
+    network.restore();
+    await settle();
+    expect(pc.getState()).toMatchObject({ status: "connected", you: { devices: ["stream", "planche"] } });
+    expect([pc.getState().bye, tablet.getState().bye]).toEqual([null, null]);
+  });
+});

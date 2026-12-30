@@ -52,6 +52,11 @@ const token = z
   .max(128)
   .regex(/^[A-Za-z0-9_-]+$/);
 const memberId = z.string().min(1).max(64);
+/**
+ * Nom que se donne un appareil (« stream », « planche »…), pour qu'un même membre en utilise
+ * plusieurs si le serveur l'autorise (`maxDevicesPerMember`).
+ */
+const device = z.string().regex(/^[a-z][a-z0-9-]{0,15}$/);
 /** Profil brut : le serveur le nettoie ensuite (`sanitizeDisplayName`, `sanitizeAvatar`). */
 const profile = z.strictObject({
   name: z.string().max(64),
@@ -95,6 +100,7 @@ export const clientMessageSchema = z.discriminatedUnion("t", [
     settings: settingsPatch.optional(),
     /** Preuve d'identité du créateur-joueur (ex. jeton Discord), voir `authenticate`. */
     credential: z.string().max(4096).optional(),
+    device: device.optional(),
   }),
   /** Entrer dans un salon avec un pseudo (et éventuellement une preuve d'identité). */
   z.strictObject({
@@ -111,6 +117,7 @@ export const clientMessageSchema = z.discriminatedUnion("t", [
      * (`createOnJoin`). Sert aux Discord Activities, dont l'instance tient lieu de salon.
      */
     create: z.boolean().optional(),
+    device: device.optional(),
   }),
   /** Reprendre sa place après une déconnexion ou un rechargement de page. */
   z.strictObject({
@@ -119,6 +126,7 @@ export const clientMessageSchema = z.discriminatedUnion("t", [
     v: z.literal(PROTOCOL_VERSION),
     code: roomCode,
     token,
+    device: device.optional(),
   }),
   /** Brancher un écran partagé (avec le jeton d'administration pour en garder les droits). */
   z.strictObject({

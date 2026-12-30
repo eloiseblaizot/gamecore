@@ -47,6 +47,7 @@ import {
   type ServerMessage,
   type Viewer,
   type Welcome,
+  type You,
 } from "@gamecore/core";
 import type { Clock } from "./clock.js";
 import type { Connection } from "./connection.js";
@@ -78,12 +79,24 @@ export interface RoomOptions {
   /** Délai avant de libérer la place d'un membre déconnecté, hors partie. */
   lobbyGraceMs: number;
   allowSpectators: boolean;
+  /** Appareils simultanés par membre (1 par défaut : le dernier arrivé remplace le précédent). */
+  maxDevicesPerMember?: number;
   /** Un écran sans jeton d'administration peut-il se brancher (vue publique seulement) ? */
   allowAnonymousScreens: boolean;
   /** Le salon n'a plus (ou de nouveau) aucune connexion. */
   onIdleChange(room: Room, idle: boolean): void;
   /** Le salon détache une connexion de lui-même (expulsion, départ, remplacement, fermeture). */
   onRelease(connectionId: string): void;
+}
+
+/** Un appareil d'un membre. Chacun a SON jeton : l'arrivée d'un second n'empêche pas le premier de revenir. */
+interface Device {
+  /** Nom déclaré par le client (« stream »…), `null` sinon. */
+  name: string | null;
+  /** Empreinte SHA-256 du jeton de session : le jeton lui-même n'est jamais stocké. */
+  tokenHash: string;
+  /** Connexion active, `null` si l'appareil est déconnecté. */
+  connectionId: string | null;
 }
 
 interface Member {
@@ -93,11 +106,9 @@ interface Member {
   role: MemberRole;
   provider: IdentityProvider;
   externalId: string | null;
-  /** Empreinte SHA-256 du jeton de session : le jeton lui-même n'est jamais stocké. */
-  tokenHash: string;
+  /** Du plus ancien au plus récent ; vide pour un bot. */
+  devices: Device[];
   joinedAt: number;
-  /** Connexion active, `null` si le membre est déconnecté. */
-  connectionId: string | null;
   /** Minuteur de libération de la place après une déconnexion (hors partie). */
   graceTimer: unknown;
   /** Bot géré par le serveur : toujours « connecté », jamais host, sans jeton. */
@@ -133,6 +144,7 @@ const DEFAULT_BOT_DELAY = (random: () => number) => 800 + random() * 1700;
 interface Attachment {
   conn: Connection;
   memberId: string | null;
+  device: string | null;
   screen: boolean;
   /** Écran disposant des droits d'host (jeton d'administration valide). */
   admin: boolean;
@@ -155,6 +167,9 @@ interface Timer {
  * mise à jour… Au-delà de cette limite, c'est une boucle : on cesse de prévenir les modules.
  */
 const MAX_UPDATE_ROUNDS = 20;
+
+/** Un bot est toujours connecté ; un humain l'est par au moins un appareil. */
+const isConnected = (m: Member) => m.bot || m.devices.some((d) => d.connectionId !== null);
 
 const NOT_FOUND_MESSAGE = "Salon introuvable, vérifie le code !";
 
@@ -269,12 +284,13 @@ export class Room {
 
   /**
    * Fait entrer un nouveau membre. S'il s'agit d'un compte vérifié déjà présent (même
-   * identifiant Discord, par exemple), il reprend simplement sa place.
+   * identifiant Discord, par exemple), il reprend simplement sa place, éventuellement sur un
+   * appareil de plus (`device`, voir `maxDevicesPerMember`).
    */
   async join(
     conn: Connection,
     identity: Identity,
-    options: { spectator?: boolean; host?: boolean } = {},
+    options: { spectator?: boolean; host?: boolean; device?: string } = {},
   ): Promise<Welcome> {
     const token = generateToken();
     const tokenHash = await hashToken(token);
@@ -288,9 +304,8 @@ export class Room {
         (m) => m.provider === identity.provider && m.externalId === identity.externalId,
       );
       if (existing) {
-        existing.tokenHash = tokenHash;
         existing.avatar = identity.avatar;
-        this.attachMember(conn, existing);
+        this.attachMember(conn, existing, this.addDevice(existing, options.device ?? null, tokenHash));
         this.commit();
         this.notifyAttach(conn.id);
         return { code: this.code, kind: existing.role, memberId: existing.id, token };
@@ -319,16 +334,15 @@ export class Room {
       role,
       provider: identity.provider,
       externalId: identity.externalId,
-      tokenHash,
+      devices: [],
       joinedAt: this.options.clock.now(),
-      connectionId: null,
       graceTimer: null,
       bot: false,
     };
     this.members.set(member.id, member);
     // Le premier membre devient host ; c'est aussi le cas du créateur d'un salon.
     if (this.hostId_ === null || options.host) this.hostId_ = member.id;
-    this.attachMember(conn, member);
+    this.attachMember(conn, member, this.addDevice(member, options.device ?? null, tokenHash));
     this.options.logger.debug("membre entré", { room: this.code, member: member.id, role });
     this.commit();
     this.notifyAttach(conn.id);
@@ -336,12 +350,23 @@ export class Room {
   }
 
   /** Reprend la place d'un membre grâce à son jeton de session (rechargement, réseau coupé…). */
-  async resume(conn: Connection, token: string): Promise<Welcome> {
+  async resume(conn: Connection, token: string, name?: string): Promise<Welcome> {
     const hash = await hashToken(token);
     this.assertAlive();
-    const member = [...this.members.values()].find((m) => !m.bot && timingSafeEqual(m.tokenHash, hash));
-    if (!member) throw new GameError("UNAUTHORIZED", "Ta session a expiré : rejoins le salon à nouveau.");
-    this.attachMember(conn, member);
+    let member: Member | undefined;
+    let device: Device | undefined;
+    for (const m of this.members.values()) {
+      for (const d of m.devices) if (timingSafeEqual(d.tokenHash, hash)) [member, device] = [m, d];
+    }
+    if (!member || !device)
+      throw new GameError("UNAUTHORIZED", "Ta session a expiré : rejoins le salon à nouveau.");
+    if (name !== undefined && name !== device.name) {
+      // L'appareil change de rôle (« stream » devient « planche ») : il prend la place de l'homonyme.
+      const namesake = member.devices.find((d) => d.name === name);
+      if (namesake) this.dropDevice(member, namesake);
+      device.name = name;
+    }
+    this.attachMember(conn, member, device);
     this.commit();
     this.notifyAttach(conn.id);
     return { code: this.code, kind: member.role, memberId: member.id };
@@ -363,7 +388,7 @@ export class Room {
       throw new GameError("ROOM_FULL", "Trop d'écrans branchés.");
 
     const wasIdle = this.isIdle;
-    this.attachments.set(conn.id, { conn, memberId: null, screen: true, admin });
+    this.attachments.set(conn.id, { conn, memberId: null, device: null, screen: true, admin });
     this.dirty = true;
     this.commit();
     this.notifyAttach(conn.id);
@@ -410,9 +435,10 @@ export class Room {
     this.attachments.delete(connectionId);
     if (att.memberId !== null) {
       const member = this.members.get(att.memberId);
-      if (member && member.connectionId === connectionId) {
-        member.connectionId = null;
-        if (this.status_ !== "playing") this.startGrace(member);
+      const device = member?.devices.find((d) => d.connectionId === connectionId);
+      if (member && device) {
+        device.connectionId = null;
+        if (this.status_ !== "playing" && !isConnected(member)) this.startGrace(member);
       }
     }
     this.dirty = true;
@@ -533,9 +559,8 @@ export class Room {
       role: "player",
       provider: BOT_PROVIDER,
       externalId: null,
-      tokenHash: "",
+      devices: [],
       joinedAt: this.options.clock.now(),
-      connectionId: null,
       graceTimer: null,
       bot: true,
     };
@@ -573,7 +598,7 @@ export class Room {
     this.clearBots();
     this.running = null;
     this.status_ = "lobby";
-    for (const m of this.members.values()) if (m.connectionId === null && !m.bot) this.startGrace(m);
+    for (const m of this.members.values()) if (!isConnected(m)) this.startGrace(m);
     this.dirty = this.gameChanged = true;
   }
 
@@ -755,7 +780,7 @@ export class Room {
           id: m.id,
           name: m.name,
           avatar: m.avatar,
-          connected: m.bot || m.connectionId !== null,
+          connected: isConnected(m),
         });
     }
     return players;
@@ -867,34 +892,65 @@ export class Room {
 
   // --- Membres ---------------------------------------------------------------------
 
-  private attachMember(conn: Connection, member: Member): void {
-    // Une seule connexion par membre : l'ancienne (autre onglet, connexion fantôme) est remplacée.
-    if (member.connectionId !== null && member.connectionId !== conn.id) {
-      const previous = this.attachments.get(member.connectionId);
-      if (previous) {
-        this.attachments.delete(member.connectionId);
-        this.send(previous, { t: "bye", reason: "replaced" });
-        this.options.onRelease(member.connectionId);
-      }
-    }
+  private attachMember(conn: Connection, member: Member, device: Device): void {
+    // Une seule connexion par appareil : l'ancienne (autre onglet, connexion fantôme) est remplacée.
+    if (device.connectionId !== null && device.connectionId !== conn.id)
+      this.release(device.connectionId, "replaced");
     const wasIdle = this.isIdle;
     this.clearGrace(member);
-    member.connectionId = conn.id;
-    this.attachments.set(conn.id, { conn, memberId: member.id, screen: false, admin: false });
+    device.connectionId = conn.id;
+    this.attachments.set(conn.id, {
+      conn,
+      memberId: member.id,
+      device: device.name,
+      screen: false,
+      admin: false,
+    });
     this.dirty = true;
     if (wasIdle) this.options.onIdleChange(this, false);
+  }
+
+  /**
+   * Enregistre un appareil et son jeton. Il remplace celui du même nom ; au-delà du nombre permis, un
+   * appareil déconnecté cède sa place, à défaut le plus ancien. L'ancienne connexion est prévenue
+   * par `attachMember`, sauf si c'est elle-même qui revient.
+   */
+  private addDevice(member: Member, name: string | null, tokenHash: string): Device {
+    const { devices } = member;
+    const max = Math.max(1, this.options.maxDevicesPerMember ?? 1);
+    let device = devices.find((d) => d.name === name);
+    if (!device && devices.length >= max) device = devices.find((d) => d.connectionId === null) ?? devices[0];
+    if (!device) {
+      device = { name, tokenHash, connectionId: null };
+    } else {
+      if (device.name !== name) devices.splice(devices.indexOf(device), 1);
+      device.name = name;
+      device.tokenHash = tokenHash;
+    }
+    if (!devices.includes(device)) devices.push(device);
+    return device;
+  }
+
+  /** Retire un appareil : son jeton ne marche plus. */
+  private dropDevice(member: Member, device: Device): void {
+    member.devices = member.devices.filter((d) => d !== device);
+    if (device.connectionId !== null) this.release(device.connectionId, "replaced");
+  }
+
+  /** Détache une connexion en la prévenant (`null` : sans un mot). */
+  private release(connectionId: string, reason: ByeReason | null): void {
+    const att = this.attachments.get(connectionId);
+    if (!att) return;
+    this.attachments.delete(connectionId);
+    if (reason !== null) this.send(att, { t: "bye", reason });
+    this.options.onRelease(connectionId);
   }
 
   private removeMember(member: Member, reason: "left" | "kicked" | "timeout"): void {
     this.members.delete(member.id);
     this.clearGrace(member);
-    if (member.connectionId !== null) {
-      const att = this.attachments.get(member.connectionId);
-      this.attachments.delete(member.connectionId);
-      if (att) {
-        if (reason !== "timeout") this.send(att, { t: "bye", reason });
-        this.options.onRelease(member.connectionId);
-      }
+    for (const { connectionId } of member.devices) {
+      if (connectionId !== null) this.release(connectionId, reason === "timeout" ? null : reason);
     }
     const running = this.running;
     if (running && running.playerIds.includes(member.id)) {
@@ -924,7 +980,7 @@ export class Room {
   private pickNewHost(): string | null {
     // Un bot n'est jamais host : sans humain, le salon n'a plus d'host.
     const all = [...this.members.values()].filter((m) => !m.bot);
-    const connected = all.filter((m) => m.connectionId !== null);
+    const connected = all.filter(isConnected);
     return (connected.find((m) => m.role === "player") ?? connected[0] ?? all[0])?.id ?? null;
   }
 
@@ -932,7 +988,7 @@ export class Room {
     this.clearGrace(member);
     member.graceTimer = this.options.clock.setTimeout(() => {
       member.graceTimer = null;
-      if (this.disposed || member.connectionId !== null || this.status_ === "playing") return;
+      if (this.disposed || isConnected(member) || this.status_ === "playing") return;
       if (!this.members.has(member.id)) return;
       this.removeMember(member, "timeout");
       this.commit();
@@ -956,7 +1012,7 @@ export class Room {
       name: m.name,
       avatar: m.avatar,
       role: m.role,
-      connected: m.bot || m.connectionId !== null,
+      connected: isConnected(m),
       isHost: m.id === this.hostId_,
       provider: m.provider,
     };
@@ -968,6 +1024,19 @@ export class Room {
     const isHost = att.memberId === this.hostId_;
     if (m?.role === "player") return { kind: "player", id: att.memberId, isHost };
     return { kind: "spectator", id: att.memberId, isHost };
+  }
+
+  private youOf(att: Attachment, viewer: Viewer): You {
+    const you: You = {
+      kind: viewer.kind,
+      id: viewer.kind === "screen" ? null : viewer.id,
+      isHost: viewer.isHost,
+    };
+    const member = att.memberId !== null ? this.members.get(att.memberId) : undefined;
+    if (!member || (this.options.maxDevicesPerMember ?? 1) <= 1) return you;
+    if (att.device !== null) you.device = att.device;
+    you.devices = member.devices.flatMap((d) => (d.connectionId !== null && d.name !== null ? [d.name] : []));
+    return you;
   }
 
   private requireHost(att: Attachment): void {
@@ -990,6 +1059,7 @@ export class Room {
       connectionId: att.conn.id,
       viewer: this.viewerOf(att),
       memberId: att.memberId,
+      device: att.device,
       member: member ? this.memberInfo(member) : null,
     };
     return module.handle(this.moduleContext(module), sender, message);
@@ -1068,7 +1138,12 @@ export class Room {
   }
 
   private recipientOf(att: Attachment): Recipient {
-    return { connectionId: att.conn.id, viewer: this.viewerOf(att), memberId: att.memberId };
+    return {
+      connectionId: att.conn.id,
+      viewer: this.viewerOf(att),
+      memberId: att.memberId,
+      device: att.device,
+    };
   }
 
   // --- Diffusion ---------------------------------------------------------------------
@@ -1138,7 +1213,7 @@ export class Room {
           t: "sync",
           version: this.version,
           room,
-          you: { kind: viewer.kind, id: viewer.kind === "screen" ? null : viewer.id, isHost: viewer.isHost },
+          you: this.youOf(att, viewer),
           game,
         });
       }

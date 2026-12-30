@@ -38,6 +38,22 @@ caractères ambigus (`ABCDEFGHJKLMNPQRSTUVWXYZ23456789` : ni 0/O, ni 1/I). Opér
 Un joueur qui arrive alors que la partie a commencé, ou que toutes les places sont prises, devient spectateur
 (`allowSpectators: false` pour l'interdire).
 
+### Plusieurs appareils par membre
+
+Avec `maxDevicesPerMember: 2`, une même personne peut diffuser depuis son PC et jouer sur sa tablette. Chaque appareil
+donne son nom, et le compte vérifié (`authenticate`) les relie au même membre :
+
+```ts
+const server = new GameServer({ game, authenticate, requireAuth: true, maxDevicesPerMember: 2 });
+
+const client = new GameClient({ transport, device: "stream" }); // sur le PC
+await client.join(code, profile, { credential, device: "planche" }); // sur la tablette
+client.getState().you?.devices; // ["stream", "planche"]
+```
+
+Tous reçoivent les mêmes vues et ont les mêmes droits. Un appareil du même nom remplace le précédent. Côté module,
+`recipient.device` et `sender.device` les distinguent. Voir l'[ADR 0006](adr/0006-plusieurs-appareils-par-membre.md).
+
 ### Lister les salons
 
 Côté serveur, `gameServer.listRooms(filtre)` renvoie les salons ouverts, par exemple pour une page « parties

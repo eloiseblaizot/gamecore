@@ -89,6 +89,10 @@ export interface You {
   /** Identifiant de membre (null pour un écran). */
   id: string | null;
   isHost: boolean;
+  /** Nom de cet appareil, s'il en a donné un et si le serveur accepte plusieurs appareils par membre. */
+  device?: string;
+  /** Mes appareils connectés, celui-ci compris (mêmes conditions). */
+  devices?: string[];
 }
 
 /** Message de chat diffusé par le module « chat ». */

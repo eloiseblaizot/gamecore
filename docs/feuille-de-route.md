@@ -69,6 +69,8 @@ Chaque itération se termine par des commits au format Conventional Commits, pou
 
 - Modules : proposer une action système (`dispatch`, [ADR 0005](adr/0005-actions-systeme-des-modules.md)), suivre la
   partie (`onGameUpdate`, `onRoomClose`), identité vérifiée d'un membre (`identity`) ; `GameServer.listRooms`.
+- Plusieurs appareils par membre (`maxDevicesPerMember`), chacun avec son jeton : diffuser depuis un PC, jouer sur une
+  tablette ([ADR 0006](adr/0006-plusieurs-appareils-par-membre.md)).
 - `@gamecore/twitch` : connexion OAuth2 côté serveur, tickets d'entrée, lecture de plusieurs chats par un conduit
   EventSub, envoi de messages limité en débit, faux Twitch. Voir [twitch.md](twitch.md).
 - `@gamecore/draw` : journal d'opérations, planche (souris, tablette, stylet, doigt), vue en direct, reprise après

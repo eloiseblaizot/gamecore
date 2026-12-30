@@ -135,6 +135,43 @@ describe("drawModule", () => {
   });
 });
 
+describe("PC et iPad du même membre", () => {
+  it("le stylo passe à l'iPad : le PC est prévenu, ne dessine plus, mais voit le trait", async () => {
+    const draw = drawModule({ canDraw: () => true, canSee: () => true });
+    const test = createTestServer({
+      game,
+      modules: [draw],
+      maxDevicesPerMember: 2,
+      authenticate: async (c) => ({ provider: "twitch", externalId: c, name: c }),
+    });
+    const [pc, ipad] = [test.client(), test.client()];
+    const { code } = await pc.request<{ code: string }>({
+      t: "create",
+      as: "player",
+      credential: "lea",
+      device: "stream",
+    });
+    await ipad.request({ t: "join", code, profile: { name: "x" }, credential: "lea", device: "planche" });
+    const send = (c: TestClient, data: unknown) => c.request({ t: "module", name: "draw", data });
+    const events = (c: TestClient, name: string) => c.messages("event").filter((e) => e.name === name);
+
+    await send(pc, { op: "take", doc: "d" });
+    // Trait commencé sur le PC, jamais terminé.
+    await send(pc, { op: "push", doc: "d", m: [{ k: "b", n: 0, op: dot(1) }] });
+    pc.clear();
+    ipad.clear();
+    expect(await send(ipad, { op: "take", doc: "d" })).toMatchObject({ n: 1 });
+    expect(events(pc, "draw:pen")).toHaveLength(1);
+    expect(events(ipad, "draw:pen")).toHaveLength(0);
+    await expect(send(pc, { op: "push", doc: "d", m: live(1, dot(2)) })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    await send(ipad, { op: "push", doc: "d", m: live(1, dot(3)) });
+    expect(events(pc, "draw").at(-1)?.data).toMatchObject({ doc: "d", m: live(1, dot(3)) });
+    expect(draw.read(test.server.getRoom(code)!.id, "d")?.log).toEqual([dot(1), dot(3)]);
+  });
+});
+
 describe("DrawAuthor et DrawFeed", () => {
   /** Planche factice : un journal, sans canvas. */
   const fakePad = (ops: Op[] = []) => ({

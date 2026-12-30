@@ -8,18 +8,18 @@ Les clients et le serveur échangent des messages **JSON en texte**, quel que so
 Chaque requête peut porter un `id` (entier ≥ 0) : la réponse (`ack` ou `error`) le renverra dans `ref`. Les messages
 d'entrée dans un salon portent la version du protocole `v` (actuellement `1`).
 
-| `t`      | Champs                                                                 | Réponse (`ack.data`)         |
-| -------- | ---------------------------------------------------------------------- | ---------------------------- |
-| `create` | `v`, `as: "screen" \| "player"`, `profile?`, `settings?`               | `Welcome` (avec le jeton)    |
-| `join`   | `v`, `code`, `profile: { name, avatar? }`, `spectator?`, `credential?` | `Welcome` (avec le jeton)    |
-| `resume` | `v`, `code`, `token`                                                   | `Welcome` (sans jeton)       |
-| `watch`  | `v`, `code`, `adminToken?`                                             | `Welcome`                    |
-| `leave`  | —                                                                      | —                            |
-| `lobby`  | `op` : `start`, `settings`, `kick`, `promote`, `role`, `lock`, `end`   | —                            |
-| `action` | `action` (validée ensuite par le schéma du jeu)                        | —                            |
-| `input`  | `data` (sans `id` : pas de réponse)                                    | —                            |
-| `chat`   | `body`, `channel?`                                                     | `{ id }`                     |
-| `ping`   | —                                                                      | `{ now }` (heure du serveur) |
+| `t`      | Champs                                                                             | Réponse (`ack.data`)         |
+| -------- | ---------------------------------------------------------------------------------- | ---------------------------- |
+| `create` | `v`, `as: "screen" \| "player"`, `profile?`, `settings?`, `credential?`, `device?` | `Welcome` (avec le jeton)    |
+| `join`   | `v`, `code`, `profile: { name, avatar? }`, `spectator?`, `credential?`, `device?`  | `Welcome` (avec le jeton)    |
+| `resume` | `v`, `code`, `token`, `device?`                                                    | `Welcome` (sans jeton)       |
+| `watch`  | `v`, `code`, `adminToken?`                                                         | `Welcome`                    |
+| `leave`  | —                                                                                  | —                            |
+| `lobby`  | `op` : `start`, `settings`, `kick`, `promote`, `role`, `lock`, `end`               | —                            |
+| `action` | `action` (validée ensuite par le schéma du jeu)                                    | —                            |
+| `input`  | `data` (sans `id` : pas de réponse)                                                | —                            |
+| `chat`   | `body`, `channel?`                                                                 | `{ id }`                     |
+| `ping`   | —                                                                                  | `{ now }` (heure du serveur) |
 
 ```ts
 interface Welcome {
@@ -32,17 +32,20 @@ interface Welcome {
 
 Les objets sont **stricts** : un champ inconnu suffit à rejeter le message.
 
+`device` nomme l'appareil (minuscules, chiffres, tirets) quand le serveur en accepte plusieurs par membre
+(`maxDevicesPerMember`) : chacun a son propre jeton. Sinon, il est sans effet.
+
 ## Serveur → client
 
-| `t`     | Contenu                                                                                                   |
-| ------- | --------------------------------------------------------------------------------------------------------- |
-| `ack`   | `ref`, `data?` : réponse positive                                                                         |
-| `error` | `ref?`, `code`, `message` : erreur (en réponse à une requête, ou spontanée)                               |
-| `sync`  | `version`, `room` (`RoomInfo`), `you` (`{ kind, id, isHost }`), `game` (`{ public, private? }` ou `null`) |
-| `event` | `name`, `data?` : évènement éphémère du jeu                                                               |
-| `input` | `from`, `data` : entrée de manette relayée (écrans)                                                       |
-| `chat`  | `message` : `{ id, from, name, channel, body, at }`                                                       |
-| `bye`   | `reason` : `kicked`, `left`, `closed`, `replaced` — fin de session dans ce salon                          |
+| `t`     | Contenu                                                                                                                      |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `ack`   | `ref`, `data?` : réponse positive                                                                                            |
+| `error` | `ref?`, `code`, `message` : erreur (en réponse à une requête, ou spontanée)                                                  |
+| `sync`  | `version`, `room` (`RoomInfo`), `you` (`{ kind, id, isHost, device?, devices? }`), `game` (`{ public, private? }` ou `null`) |
+| `event` | `name`, `data?` : évènement éphémère du jeu                                                                                  |
+| `input` | `from`, `data` : entrée de manette relayée (écrans)                                                                          |
+| `chat`  | `message` : `{ id, from, name, channel, body, at }`                                                                          |
+| `bye`   | `reason` : `kicked`, `left`, `closed`, `replaced` — fin de session dans ce salon                                             |
 
 `sync` est envoyé à chaque changement, avec l'état **complet du point de vue du destinataire** (pas de différentiel) :
 un client qui rate un message n'est jamais désynchronisé. `version` augmente à chaque diffusion.

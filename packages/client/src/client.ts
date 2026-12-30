@@ -59,6 +59,11 @@ export interface GameClientOptions {
   requestTimeoutMs?: number;
   /** Préfixe des clés de stockage (« gamecore » par défaut). */
   storageKey?: string;
+  /**
+   * Nom de cet appareil (« stream », « planche »…), si le serveur accepte plusieurs appareils par
+   * membre (`maxDevicesPerMember`). Modifiable ensuite par `create`, `join` et `resume`.
+   */
+  device?: string;
 }
 
 type ClientEvents = {
@@ -103,6 +108,8 @@ export class GameClient<G = AnyGame> {
   private readonly storage: SessionStore | null;
   private readonly timeoutMs: number;
   private readonly keyPrefix: string;
+  /** Nom annoncé par cet appareil, y compris aux reconnexions. */
+  private device: string | undefined;
   /** Messages en attente de l'ouverture de la connexion. */
   private outbox: string[] = [];
   private nextId = 1;
@@ -117,6 +124,7 @@ export class GameClient<G = AnyGame> {
     this.storage = options.storage === undefined ? browserSessionStore() : options.storage;
     this.timeoutMs = options.requestTimeoutMs ?? 10_000;
     this.keyPrefix = options.storageKey ?? "gamecore";
+    this.device = options.device;
   }
 
   // --- État ---------------------------------------------------------------------
@@ -170,8 +178,10 @@ export class GameClient<G = AnyGame> {
       settings?: Partial<Settings<G>>;
       /** Preuve d'identité du créateur-joueur (ex. jeton Discord). */
       credential?: string;
+      device?: string;
     } = {},
   ): Promise<Welcome> {
+    this.device = options.device ?? this.device;
     const welcome = await this.request<Welcome>({
       t: "create",
       v: PROTOCOL_VERSION,
@@ -179,6 +189,7 @@ export class GameClient<G = AnyGame> {
       profile: options.profile,
       settings: options.settings,
       credential: options.credential,
+      device: this.device,
     });
     this.enter(welcome);
     return welcome;
@@ -192,8 +203,9 @@ export class GameClient<G = AnyGame> {
   async join(
     code: string,
     profile: { name: string; avatar?: string | null },
-    options: { spectator?: boolean; credential?: string; create?: boolean } = {},
+    options: { spectator?: boolean; credential?: string; create?: boolean; device?: string } = {},
   ): Promise<Welcome> {
+    this.device = options.device ?? this.device;
     const welcome = await this.request<Welcome>({
       t: "join",
       v: PROTOCOL_VERSION,
@@ -202,6 +214,7 @@ export class GameClient<G = AnyGame> {
       spectator: options.spectator,
       credential: options.credential,
       create: options.create,
+      device: this.device,
     });
     this.enter(welcome);
     return welcome;
@@ -218,7 +231,8 @@ export class GameClient<G = AnyGame> {
    * Reprend la session mémorisée pour ce salon (après un rechargement de page).
    * Renvoie `null` s'il n'y a rien à reprendre ou si la session a expiré.
    */
-  async resume(code: string): Promise<Welcome | null> {
+  async resume(code: string, options: { device?: string } = {}): Promise<Welcome | null> {
+    this.device = options.device ?? this.device;
     const stored = this.stored(code);
     if (!stored) return null;
     try {
@@ -350,7 +364,13 @@ export class GameClient<G = AnyGame> {
           code: rejoin.code,
           adminToken: rejoin.token ?? undefined,
         })
-      : this.request<Welcome>({ t: "resume", v: PROTOCOL_VERSION, code: rejoin.code, token: rejoin.token });
+      : this.request<Welcome>({
+          t: "resume",
+          v: PROTOCOL_VERSION,
+          code: rejoin.code,
+          token: rejoin.token,
+          device: this.device,
+        });
   }
 
   private onOpen(): void {

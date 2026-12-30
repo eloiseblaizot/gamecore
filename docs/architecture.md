@@ -106,14 +106,14 @@ Un salon contient :
 
 ### Membres et connexions
 
-| Situation                                               | Comportement                                                                        |
-| ------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Rechargement de page, réseau coupé                      | Le membre reste, `connected: false`. Il reprend sa place avec son jeton (`resume`). |
-| Absent depuis `lobbyGraceMs` (2 min) hors partie        | Sa place est libérée.                                                               |
-| Absent pendant une partie                               | Sa place est gardée jusqu'à la fin de la partie.                                    |
-| Même membre ouvert dans un second onglet                | L'ancienne connexion reçoit `bye: replaced`.                                        |
-| Départ (`leave`) ou expulsion (`kick`)                  | Le membre est retiré ; s'il jouait, le jeu est prévenu (`onPlayerLeave`).           |
-| Plus aucune connexion pendant `emptyRoomTtlMs` (10 min) | Le salon est fermé.                                                                 |
+| Situation                                               | Comportement                                                                                                                            |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Rechargement de page, réseau coupé                      | Le membre reste, `connected: false`. Il reprend sa place avec son jeton (`resume`).                                                     |
+| Absent depuis `lobbyGraceMs` (2 min) hors partie        | Sa place est libérée.                                                                                                                   |
+| Absent pendant une partie                               | Sa place est gardée jusqu'à la fin de la partie.                                                                                        |
+| Même membre ouvert dans un second onglet                | L'ancienne connexion reçoit `bye: replaced` (sauf avec plusieurs appareils, voir [modules](modules.md#plusieurs-appareils-par-membre)). |
+| Départ (`leave`) ou expulsion (`kick`)                  | Le membre est retiré ; s'il jouait, le jeu est prévenu (`onPlayerLeave`).                                                               |
+| Plus aucune connexion pendant `emptyRoomTtlMs` (10 min) | Le salon est fermé.                                                                                                                     |
 
 ## Le flux d'un message
 

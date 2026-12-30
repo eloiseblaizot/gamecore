@@ -26,6 +26,8 @@ export interface Recipient {
   readonly viewer: Viewer;
   /** Identifiant de membre, `null` pour un écran. */
   readonly memberId: string | null;
+  /** Nom de l'appareil (« stream », « planche »…), `null` s'il n'en a pas donné. */
+  readonly device: string | null;
 }
 
 /** L'auteur d'un message reçu par un module. */

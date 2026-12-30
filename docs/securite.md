@@ -49,7 +49,7 @@ Principes :
 - **Identité liée à la connexion** : un message n'agit qu'au nom du membre attaché à cette connexion ; aucun champ
   « je suis X » n'est lu dans les messages.
 - **Jetons de session** : 256 bits aléatoires, seule leur **empreinte SHA-256** est stockée, comparaison à durée
-  constante. Révoqués par l'expulsion ou le départ. Jamais placés dans une URL.
+  constante. Un jeton par appareil (`maxDevicesPerMember`, 1 par défaut). Révoqués par l'expulsion ou le départ. Jamais placés dans une URL.
 - **Jeton d'administration** des écrans : même traitement ; un écran sans jeton n'a aucun droit.
 - **Droits** : opérations de salon réservées à l'host ; actions de jeu réservées aux joueurs (et à l'host).
 - **Actions** validées par le schéma du jeu ; **actions système** jamais acceptées d'un client ; un module
