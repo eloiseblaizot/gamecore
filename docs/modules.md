@@ -165,6 +165,30 @@ export function votesModule(): ServerModule {
 Un module ne modifie jamais lui-même l'état du jeu : il lit (`ctx.gameState()`, `ctx.members()`…) et envoie des
 messages. Les règles restent dans le jeu.
 
+### Suivre la partie : `onGameUpdate` et `onRoomClose`
+
+| Hook                | Quand                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------ |
+| `onAttach`          | une connexion arrive ou revient                                                      |
+| `onMemberLeave`     | un membre a définitivement quitté le salon                                           |
+| `onGameUpdate(ctx)` | l'état du jeu, le statut du salon ou ses réglages ont changé, **après** la diffusion |
+| `onRoomClose(ctx)`  | le salon ferme : libérer les abonnements et minuteurs externes                       |
+
+`onGameUpdate` ne dit pas ce qui a changé : comparer avec ce que le module a déjà traité.
+
+```ts
+onGameUpdate(ctx) {
+  const phase = (ctx.gameState() as MyState | null)?.phase ?? null;
+  const seen = ctx.state(() => ({ phase: null as string | null }));
+  if (phase === seen.phase) return;
+  seen.phase = phase;
+  if (phase === "vote") openVote(ctx);
+}
+```
+
+Une erreur dans l'un de ces deux hooks est journalisée sans affecter le salon. Si un module répond à chaque mise à jour
+par un `dispatch` qui en provoque une autre, la boucle est interrompue après 20 tours et signalée dans les journaux.
+
 ### Proposer une action au jeu : `dispatch`
 
 Quand une information est obtenue hors du salon (total de votes d'un chat, réponse d'un service…), le module la

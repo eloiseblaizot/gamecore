@@ -96,4 +96,15 @@ export interface ServerModule {
   onAttach?(ctx: ModuleContext, recipient: Recipient): void;
   /** Un membre a définitivement quitté le salon. */
   onMemberLeave?(ctx: ModuleContext, memberId: string): void;
+  /**
+   * L'état du jeu, le statut du salon ou ses réglages ont changé (ex. ouvrir un vote quand la
+   * phase commence). Appelé APRÈS la diffusion aux clients, une fois par changement : comparer
+   * avec ce que le module a déjà vu (`ctx.state`). On peut y appeler `ctx.dispatch`.
+   */
+  onGameUpdate?(ctx: ModuleContext): void;
+  /**
+   * Le salon ferme : libérer les ressources externes (abonnements, minuteurs…). `ctx.send`
+   * fonctionne encore, `ctx.dispatch` est refusé.
+   */
+  onRoomClose?(ctx: ModuleContext): void;
 }

@@ -150,6 +150,12 @@ interface Timer {
   handle: unknown;
 }
 
+/**
+ * Un module peut réagir à une mise à jour en proposant une action, qui provoque une nouvelle
+ * mise à jour… Au-delà de cette limite, c'est une boucle : on cesse de prévenir les modules.
+ */
+const MAX_UPDATE_ROUNDS = 20;
+
 const NOT_FOUND_MESSAGE = "Salon introuvable, vérifie le code !";
 
 export class Room {
@@ -182,6 +188,10 @@ export class Room {
 
   /** Un changement visible attend d'être diffusé (`commit`). */
   private dirty = false;
+  /** L'état du jeu, le statut ou les réglages ont changé : prévenir les modules (`onGameUpdate`). */
+  private gameChanged = false;
+  /** Une diffusion est en cours : les changements faits par un module sont repris par sa boucle. */
+  private committing = false;
   /** Événements du jeu à envoyer après la prochaine diffusion. */
   private outbox: GameEvent[] = [];
 
@@ -406,6 +416,7 @@ export class Room {
     this.clearTimers();
     this.clearBots();
     for (const member of this.members.values()) this.clearGrace(member);
+    this.runHook("onRoomClose");
     for (const [id, att] of this.attachments) {
       this.send(att, { t: "bye", reason });
       this.options.onRelease(id);
@@ -430,7 +441,7 @@ export class Room {
         const res = resolveSettings(this.game, this.settings, op.settings);
         if (!res.ok) throw res.error;
         this.settings = res.settings;
-        this.dirty = true;
+        this.dirty = this.gameChanged = true;
         return;
       }
 
@@ -540,7 +551,7 @@ export class Room {
     this.running = { state: res.state, playerIds };
     this.status_ = "playing";
     this.rng = res.rng;
-    this.dirty = true;
+    this.dirty = this.gameChanged = true;
     this.options.logger.info("partie lancée", { room: this.code, players: playerIds.length });
     this.applyEffects(res.effects);
     this.checkOver();
@@ -552,7 +563,7 @@ export class Room {
     this.running = null;
     this.status_ = "lobby";
     for (const m of this.members.values()) if (m.connectionId === null && !m.bot) this.startGrace(m);
-    this.dirty = true;
+    this.dirty = this.gameChanged = true;
   }
 
   private leave(att: Attachment): void {
@@ -669,7 +680,7 @@ export class Room {
     if (!this.running) return;
     this.running.state = res.state;
     this.rng = res.rng;
-    this.dirty = true;
+    this.dirty = this.gameChanged = true;
     this.applyEffects(res.effects);
     this.checkOver();
   }
@@ -1020,6 +1031,27 @@ export class Room {
     }
   }
 
+  /** Appelle un hook sans argument sur chaque module ; l'erreur d'un module n'affecte ni le salon ni les autres. */
+  private runHook(hook: "onGameUpdate" | "onRoomClose"): void {
+    for (const module of this.options.modules) {
+      if (!module[hook]) continue;
+      const failed = (err: unknown) =>
+        this.options.logger.error("erreur dans un module", {
+          room: this.code,
+          module: module.name,
+          hook,
+          cause: String(err),
+        });
+      try {
+        // Un hook déclaré `async` renvoie une promesse : son rejet ne doit pas faire tomber le processus.
+        const result: unknown = module[hook](this.moduleContext(module));
+        if (result instanceof Promise) result.catch(failed);
+      } catch (err) {
+        failed(err);
+      }
+    }
+  }
+
   private recipientOf(att: Attachment): Recipient {
     return { connectionId: att.conn.id, viewer: this.viewerOf(att), memberId: att.memberId };
   }
@@ -1027,10 +1059,33 @@ export class Room {
   // --- Diffusion ---------------------------------------------------------------------
 
   /**
+   * Diffuse ce qui a changé, puis prévient les modules si la partie a changé. Un module peut
+   * alors proposer une action (`dispatch`) : la boucle diffuse ce nouvel état à son tour.
+   */
+  private commit(): void {
+    if (this.committing) return;
+    this.committing = true;
+    try {
+      this.broadcast();
+      for (let round = 0; this.gameChanged && !this.disposed; round++) {
+        this.gameChanged = false;
+        if (round >= MAX_UPDATE_ROUNDS) {
+          this.options.logger.error("boucle entre un module et le jeu interrompue", { room: this.code });
+          break;
+        }
+        this.runHook("onGameUpdate");
+        this.broadcast();
+      }
+    } finally {
+      this.committing = false;
+    }
+  }
+
+  /**
    * Diffuse l'état à chaque connexion si quelque chose a changé, puis les événements du jeu.
    * Chaque destinataire reçoit SA vue : publique pour tous, privée pour un joueur.
    */
-  private commit(): void {
+  private broadcast(): void {
     if (this.dirty) {
       this.dirty = false;
       this.version++;
