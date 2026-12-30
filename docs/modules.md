@@ -162,5 +162,23 @@ export function votesModule(): ServerModule {
 }
 ```
 
-Un module ne voit jamais l'état du jeu en écriture : il lit (`ctx.gameState()`, `ctx.members()`…) et envoie des
+Un module ne modifie jamais lui-même l'état du jeu : il lit (`ctx.gameState()`, `ctx.members()`…) et envoie des
 messages. Les règles restent dans le jeu.
+
+### Proposer une action au jeu : `dispatch`
+
+Quand une information est obtenue hors du salon (total de votes d'un chat, réponse d'un service…), le module la
+propose sous forme d'**action système** :
+
+```ts
+const res = ctx.dispatch({ type: "tally", round: 3, votes: [12, 30, 5] });
+if (!res.ok) ctx.logger.warn("total refusé", { code: res.error.code });
+```
+
+- Le jeu doit avoir déclaré cette action dans `systemActions` ; sinon elle est refusée (`BAD_REQUEST`).
+- Elle passe par `reduce` avec `ctx.actor.kind === "system"`, comme un minuteur, et reste interdite aux clients.
+- `dispatch` ne lève jamais d'exception : regarder `ok`. Hors partie, le résultat est `NOT_PLAYING`.
+- Elle peut arriver trop tard : y mettre le numéro de manche, et l'ignorer dans `reduce` s'il ne correspond plus.
+
+Le contexte peut être conservé (rappel réseau, minuteur) : `ctx.settings`, `ctx.status` et `ctx.hostId` sont toujours
+à jour. Voir l'[ADR 0005](adr/0005-actions-systeme-des-modules.md).

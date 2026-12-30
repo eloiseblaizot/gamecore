@@ -52,7 +52,8 @@ Principes :
   constante. Révoqués par l'expulsion ou le départ. Jamais placés dans une URL.
 - **Jeton d'administration** des écrans : même traitement ; un écran sans jeton n'a aucun droit.
 - **Droits** : opérations de salon réservées à l'host ; actions de jeu réservées aux joueurs (et à l'host).
-- **Actions** validées par le schéma du jeu ; **actions système** jamais acceptées d'un client.
+- **Actions** validées par le schéma du jeu ; **actions système** jamais acceptées d'un client ; un module
+  ne peut proposer que celles que le jeu a déclarées (`dispatch`, [ADR 0005](adr/0005-actions-systeme-des-modules.md)).
 - **Atomicité** : le jeu travaille sur une copie ; un refus ou une exception laisse l'état intact.
 - **Vues** : chaque connexion reçoit `views.public` (+ `views.private` pour son propre joueur), jamais l'état.
 - **Bannissement** des comptes vérifiés (Discord…) expulsés.

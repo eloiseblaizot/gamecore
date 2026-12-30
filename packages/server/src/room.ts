@@ -14,6 +14,7 @@
 import {
   BOT_PROVIDER,
   GameError,
+  INTERNAL_ERROR_MESSAGE,
   applyAction,
   createRng,
   applyPlayerLeave,
@@ -50,7 +51,7 @@ import {
 import type { Clock } from "./clock.js";
 import type { Connection } from "./connection.js";
 import type { Logger } from "./logger.js";
-import type { ModuleContext, Recipient, Sender, ServerModule } from "./modules/module.js";
+import type { DispatchResult, ModuleContext, Recipient, Sender, ServerModule } from "./modules/module.js";
 
 /** Identité d'un membre qui entre, déjà nettoyée et vérifiée par le serveur. */
 export interface Identity {
@@ -598,28 +599,65 @@ export class Room {
       this.options.logger.error("action système invalide ignorée", { room: this.code, key });
       return;
     }
-    const running = this.running;
-    // Appelé par un minuteur : aucune exception ne doit remonter (elle ferait tomber le processus).
+    this.applySystem(timer.action, "timer", { key });
+  }
+
+  /** Action système proposée par un module (`ModuleContext.dispatch`). */
+  private dispatchSystem(module: string, action: unknown): DispatchResult {
+    if (this.disposed || this.status_ !== "playing" || !this.running)
+      return { ok: false, error: new GameError("NOT_PLAYING", "Aucune partie en cours.") };
+    // Sans schéma, rien ne garantit que le jeu attend cette action : on refuse (sûr par défaut).
+    const parsed = this.game.systemActions?.safeParse(action);
+    if (!parsed?.success) {
+      this.options.logger.error("action système d'un module refusée", {
+        room: this.code,
+        module,
+        reason: parsed ? "hors du schéma systemActions" : "le jeu ne déclare pas systemActions",
+      });
+      return { ok: false, error: new GameError("BAD_REQUEST", "Action système invalide.") };
+    }
+    return this.applySystem(parsed.data, "module", { module });
+  }
+
+  /**
+   * Applique une action système déjà validée. Appelé par un minuteur ou par un module : aucune
+   * exception ne doit remonter (elle ferait tomber le processus).
+   */
+  private applySystem(
+    action: unknown,
+    origin: "timer" | "module",
+    details: Record<string, unknown>,
+  ): DispatchResult {
+    const running = this.running!;
     try {
       const res = applyAction(
         this.game,
         running.state,
-        timer.action,
+        action,
         { kind: "system" },
         this.engineInput(running.playerIds),
       );
-      this.commitGame(res, "timer");
+      this.commitGame(res, origin);
+      return { ok: true };
     } catch (err) {
-      if (err instanceof GameError && err.code !== "INTERNAL") {
+      if (err instanceof GameError) {
         // Refus d'une action système (« trop tard ») : comportement normal, rien à signaler.
-        this.options.logger.debug("action système refusée", { room: this.code, key, reason: err.message });
-      } else if (!(err instanceof GameError)) {
-        this.options.logger.error("erreur au déclenchement d'un minuteur", {
-          room: this.code,
-          key,
-          cause: String(err),
-        });
+        // Une erreur interne du jeu est déjà journalisée par `fail`.
+        if (err.code !== "INTERNAL") {
+          this.options.logger.debug("action système refusée", {
+            room: this.code,
+            ...details,
+            reason: err.message,
+          });
+        }
+        return { ok: false, error: err };
       }
+      this.options.logger.error("erreur au traitement d'une action système", {
+        room: this.code,
+        ...details,
+        cause: String(err),
+      });
+      return { ok: false, error: new GameError("INTERNAL", INTERNAL_ERROR_MESSAGE) };
     } finally {
       this.commit();
     }
@@ -936,17 +974,27 @@ export class Room {
   }
 
   private moduleContext(module: ServerModule): ModuleContext {
+    // Accesseurs : un module qui garde son contexte doit toujours lire l'état actuel du salon.
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const room = this;
     return {
       code: this.code,
       roomId: this.id,
-      settings: this.settings,
-      status: this.status_,
-      hostId: this.hostId_,
+      get settings() {
+        return room.settings;
+      },
+      get status() {
+        return room.status_;
+      },
+      get hostId() {
+        return room.hostId_;
+      },
       logger: this.options.logger,
       now: () => this.options.clock.now(),
       members: () => [...this.members.values()].map((m) => this.memberInfo(m)),
       playerIds: () => this.running?.playerIds ?? [],
       gameState: () => this.running?.state ?? null,
+      dispatch: (action) => this.dispatchSystem(module.name, action),
       send: (filter, message) => {
         for (const att of this.attachments.values()) {
           if (filter(this.recipientOf(att))) this.send(att, message);

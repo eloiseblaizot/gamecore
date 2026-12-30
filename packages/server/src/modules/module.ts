@@ -3,13 +3,15 @@
  *
  * Un module déclare les types de messages client qu'il prend en charge (`handles`) et
  * reçoit un contexte limité au salon : il peut lire les membres, envoyer des messages et
- * garder un état propre au salon, mais il ne touche jamais à l'état du jeu. Les modules
+ * garder un état propre au salon. Il ne modifie jamais lui-même l'état du jeu : il peut
+ * seulement proposer une action SYSTÈME que le jeu a déclarée (`dispatch`, ADR 0005). Les modules
  * fournis : `controllerModule` (manettes) et `chatModule` (discussion). Voir `docs/modules.md`.
  */
 
 import type {
   ClientMessage,
   ClientMessageType,
+  GameError,
   MemberInfo,
   RoomStatus,
   ServerMessage,
@@ -31,6 +33,13 @@ export interface Sender extends Recipient {
   readonly member: MemberInfo | null;
 }
 
+/** Issue de `ModuleContext.dispatch` : l'action a été appliquée, ou pourquoi elle ne l'a pas été. */
+export type DispatchResult = { readonly ok: true } | { readonly ok: false; readonly error: GameError };
+
+/**
+ * Contexte d'un module dans un salon. Un module peut le conserver (rappel réseau, minuteur…) :
+ * `settings`, `status` et `hostId` sont lus au moment de l'accès, jamais figés.
+ */
 export interface ModuleContext {
   readonly code: string;
   /**
@@ -52,6 +61,16 @@ export interface ModuleContext {
    * (ex. chat réservé aux participants d'une manche). Ne jamais le renvoyer tel quel.
    */
   gameState(): unknown;
+  /**
+   * Propose une action SYSTÈME au jeu (ex. le total d'un vote compté hors du salon). Elle est
+   * validée par le schéma `systemActions` du jeu, puis passe par `reduce` avec
+   * `ctx.actor.kind === "system"`, comme un minuteur. Un jeu sans `systemActions` refuse tout.
+   *
+   * Ne lève jamais d'exception (un module l'appelle souvent depuis un rappel réseau) : le
+   * résultat dit si l'action a été appliquée. Comme pour un minuteur, l'action peut arriver
+   * trop tard : y mettre de quoi l'ignorer (numéro de manche…).
+   */
+  dispatch(action: unknown): DispatchResult;
   /** Envoie un message à chaque connexion du salon qui satisfait `filter`. */
   send(filter: (recipient: Recipient) => boolean, message: ServerMessage): void;
   /** Envoie un message à une seule connexion. */

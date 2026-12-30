@@ -154,7 +154,8 @@ Deux messages ne peuvent donc pas s'entrelacer : c'est ce qui garantit le « pre
 - Le jeu reçoit `ctx.now` (horloge du serveur) ; les clients estiment le décalage de leur horloge (`ping`) pour
   afficher des comptes à rebours justes (`useCountdown`).
 - Les minuteurs du jeu (`ctx.schedule(clé, délai, action)`) sont des **actions système** : elles passent par
-  `reduce` comme les autres, avec `ctx.actor.kind === "system"`, et ne peuvent pas être envoyées par un client.
+  `reduce` comme les autres, avec `ctx.actor.kind === "system"`, et ne peuvent pas être envoyées par un client. Un
+  module peut aussi en proposer (`ctx.dispatch`), voir [ADR 0005](adr/0005-actions-systeme-des-modules.md).
 
 ## Côté navigateur
 
