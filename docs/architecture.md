@@ -74,6 +74,7 @@ une `Room` (mode multijoueur) est prévu dans la [feuille de route](feuille-de-r
 | `@gamecore/audio`   | Son synthétisé (Web Audio) : instruments, bruitages, ambiances, réglages, liaisons React                                | (`react` facultatif)               |
 | `@gamecore/livekit` | Vidéo et audio en direct : jetons délivrés par le salon, fournisseur React, tuiles, détection de parole                 | `core`, `server`, `react`, LiveKit |
 | `@gamecore/discord` | Connexion OAuth2 PKCE, vérification d'identité, Discord Activity, Rich Presence                                         | `core`, `server`, SDK Discord      |
+| `@gamecore/twitch`  | Connexion OAuth2, lecture de plusieurs chats (conduit EventSub), envoi de messages, faux Twitch                         | `core`, `server`, `zod`            |
 | `@gamecore/sim`     | Simulation continue : `defineSimulation`, hôte en mémoire, cadenceur, Worker, sauvegarde GCSIM, rejeu, outils de test   | `core`, `zod`                      |
 
 Tous sont isomorphes sauf mention contraire : `core`, `server` (hors `socket-io`), `client` et `sim` tournent dans un

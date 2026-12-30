@@ -9,6 +9,7 @@
 | [Son](audio.md)                         | Son synthétisé : bruitages, ambiances, sons propres au jeu           |
 | [Vidéo (LiveKit)](livekit.md)           | Webcams et micros : jetons, droits, mise en place, tests             |
 | [Discord](discord.md)                   | Connexion Discord, Discord Activity, mise en place, sécurité         |
+| [Twitch](twitch.md)                     | Connexion Twitch, lire et écrire dans plusieurs chats, faux Twitch   |
 | [Sécurité](securite.md)                 | Modèle de menace, garde-fous, vérifications, limites connues         |
 | [Tests](tests.md)                       | Unitaires, intégration, bout en bout, couverture                     |
 | [Déploiement](deploiement.md)           | Hébergement, proxy, variables, sous-domaine                          |

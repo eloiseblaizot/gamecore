@@ -334,6 +334,28 @@ importers:
         specifier: ^4.6.5
         version: 4.6.5
 
+  packages/twitch:
+    dependencies:
+      '@gamecore/core':
+        specifier: workspace:*
+        version: link:../core
+      '@gamecore/server':
+        specifier: workspace:*
+        version: link:../server
+      zod:
+        specifier: ^4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@types/node':
+        specifier: ^24.19.1
+        version: 24.19.1
+      '@types/ws':
+        specifier: ^8.18.0
+        version: 8.18.2
+      ws:
+        specifier: ^8.21.0
+        version: 8.21.3
+
 packages:
 
   '@babel/code-frame@7.29.7':

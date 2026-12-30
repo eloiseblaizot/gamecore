@@ -14,6 +14,7 @@ session), d'autres s'ajoutent au serveur (`modules: [...]`) ou côté interface.
 | Transport local               | `@gamecore/client/local`                                   | Serveur dans la page : mode démo, tests                      |
 | Transport PartyKit            | 🔜                                                         | Cloudflare Durable Objects                                   |
 | Discord (connexion, Activity) | `@gamecore/discord` — voir [discord.md](discord.md)        | Identité vérifiée, jeu lancé dans un salon vocal Discord     |
+| Twitch (connexion, chats)     | `@gamecore/twitch` — voir [twitch.md](twitch.md)           | Identité vérifiée, votes et messages dans les chats          |
 | Bots et mode démo             | stratégie `bots` du jeu + `createDemoRoom`                 | Joueurs gérés par le serveur ; partie complète dans la page  |
 | Son synthétisé                | `@gamecore/audio` — voir [audio.md](audio.md)              | Bruitages, musique, réglages, sans fichier audio             |
 | Vidéo et audio (LiveKit)      | `@gamecore/livekit` — voir [livekit.md](livekit.md)        | Webcams et micros, jetons délivrés par le salon              |

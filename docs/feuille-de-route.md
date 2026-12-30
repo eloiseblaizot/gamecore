@@ -65,6 +65,13 @@ Chaque itération se termine par des commits au format Conventional Commits, pou
 - Exemple « Renards et lapins » (`examples/sim-playground`) : simulation dans un Web Worker, canvas, sauvegarde,
   chargement et rejeu à hash égal ; E2E Playwright. Voir [simulation.md](simulation.md).
 
+## ✅ Itération 8 — Fondations pour Crazy Draw (décembre 2026)
+
+- Modules : proposer une action système (`dispatch`, [ADR 0005](adr/0005-actions-systeme-des-modules.md)), suivre la
+  partie (`onGameUpdate`, `onRoomClose`), identité vérifiée d'un membre (`identity`) ; `GameServer.listRooms`.
+- `@gamecore/twitch` : connexion OAuth2 côté serveur, tickets d'entrée, lecture de plusieurs chats par un conduit
+  EventSub, envoi de messages limité en débit, faux Twitch. Voir [twitch.md](twitch.md).
+
 ## 🔜 Prochaines itérations
 
 ### Hébergement d'une simulation dans une `Room` (mode multijoueur)

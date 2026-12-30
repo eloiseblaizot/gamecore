@@ -52,6 +52,7 @@ export const pileOuFace = defineGame({
 | Transport local (mode démo, tests)                                                                | `@gamecore/client/local`                                   | ✅   |
 | Transport PartyKit (Cloudflare)                                                                   | —                                                          | 🔜   |
 | Connexion Discord (OAuth2 PKCE), Discord Activity, Rich Presence                                  | `@gamecore/discord`                                        | ✅   |
+| Connexion Twitch, lecture de plusieurs chats (EventSub), envoi de messages                        | `@gamecore/twitch`                                         | ✅   |
 | Bots gérés par le serveur, mode démo dans la page                                                 | `@gamecore/server` + `@gamecore/client`                    | ✅   |
 | Son synthétisé (bruitages, musique, réglages)                                                     | `@gamecore/audio`                                          | ✅   |
 | Vidéo et audio en direct (LiveKit)                                                                | `@gamecore/livekit`                                        | ✅   |
@@ -88,6 +89,7 @@ Voir [examples/sim-playground](examples/sim-playground/README.md).
 | 🔊 [Son](docs/audio.md)                         | Son synthétisé : bruitages, musique, réglages                   |
 | 🎥 [Vidéo (LiveKit)](docs/livekit.md)           | Webcams et micros des joueurs                                   |
 | 🎧 [Discord](docs/discord.md)                   | Connexion Discord et Discord Activity                           |
+| 📺 [Twitch](docs/twitch.md)                     | Connexion Twitch, votes et messages dans les chats              |
 | 🔒 [Sécurité](docs/securite.md)                 | Modèle de menace, garde-fous, limites connues                   |
 | 🧪 [Tests](docs/tests.md)                       | Unitaires, intégration, bout en bout, couverture                |
 | 🚀 [Déploiement](docs/deploiement.md)           | Mettre un jeu en ligne (Node, proxy, HTTPS)                     |
